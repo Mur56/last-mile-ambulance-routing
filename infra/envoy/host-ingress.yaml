@@ -1,0 +1,261 @@
+admin:
+  address:
+    socket_address:
+      address: 127.0.0.1
+      port_value: 9901
+
+static_resources:
+  listeners:
+    - name: postgres_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 5432 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: postgres_ingress
+                cluster: postgres
+
+    - name: valkey_events_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 6379 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: valkey_events_ingress
+                cluster: valkey_events
+
+    - name: valkey_ephemeral_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 6380 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: valkey_ephemeral_ingress
+                cluster: valkey_ephemeral
+
+    - name: seaweedfs_ordinary_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8333 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: seaweedfs_ordinary_ingress
+                cluster: seaweedfs_ordinary
+
+    - name: keycloak_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8081 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: keycloak_ingress
+                cluster: keycloak
+
+    - name: api_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8000 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: api_ingress
+                cluster: api
+
+    - name: frontend_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 5173 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: frontend_ingress
+                cluster: frontend
+
+    - name: ollama_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 11434 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: ollama_ingress
+                cluster: ollama
+
+    - name: osrm_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 5000 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: osrm_ingress
+                cluster: osrm
+
+    - name: sumo_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 8813 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: sumo_ingress
+                cluster: sumo
+
+    - name: grafana_ingress
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 3000 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: grafana_ingress
+                cluster: grafana
+
+  clusters:
+    - name: postgres
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: postgres
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: postgres, port_value: 5432 }
+
+    - name: valkey_events
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: valkey_events
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: valkey-events, port_value: 6379 }
+
+    - name: valkey_ephemeral
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: valkey_ephemeral
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: valkey-ephemeral, port_value: 6379 }
+
+    - name: seaweedfs_ordinary
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: seaweedfs_ordinary
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: seaweedfs-ordinary, port_value: 8333 }
+
+    - name: keycloak
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: keycloak
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: keycloak, port_value: 8080 }
+
+    - name: api
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: api
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: api, port_value: 8000 }
+
+    - name: frontend
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: frontend
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: frontend, port_value: 5173 }
+
+    - name: ollama
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: ollama
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: ollama, port_value: 11434 }
+
+    - name: osrm
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: osrm
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: osrm, port_value: 5000 }
+
+    - name: sumo
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: sumo
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: sumo, port_value: 8813 }
+
+    - name: grafana
+      type: STRICT_DNS
+      connect_timeout: 5s
+      dns_lookup_family: V4_ONLY
+      load_assignment:
+        cluster_name: grafana
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: grafana, port_value: 3000 }

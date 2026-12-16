@@ -1,0 +1,36 @@
+# Deny the workspace by default.  The two Dockerfiles may receive only the
+# source trees they explicitly build; local secrets and research/runtime data
+# must never enter the BuildKit context.
+**
+
+!.dockerignore
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!backend/
+!backend/**
+!config/
+!config/**
+!data/
+!data/synthetic/
+!data/synthetic/**
+!frontend/
+!frontend/**
+!infra/
+!infra/docker/
+!infra/docker/**
+
+# Re-exclude generated or local material inside otherwise admitted trees.
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.log
+**/*.tmp

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "scenario_id": "mumbai-topology-demand-v1",
+  "participant_free": true,
+  "traffic_demand_claim": false,
+  "purpose": "deterministic directed-routing and SUMO runtime verification",
+  "seed": 20260801,
+  "anchor_edge": "1296291180#5",
+  "selection_algorithm": "sha256(seed + ':' + edge_id) over anchor SCC intersection",
+  "reachable_from_anchor_edges": 213041,
+  "can_reach_anchor_edges": 213077,
+  "mutually_reachable_pool_edges_excluding_anchor": 185443,
+  "trip_count_requested": 24,
+  "unique_origins": 24,
+  "unique_destinations": 24,
+  "begin_seconds": 0.0,
+  "end_seconds": 600.0,
+  "period_seconds": 25.0,
+  "inputs": {
+    "demand-reachable-from-anchor.sel.txt": "923279ac7d521e76c53ae5d158a939964240a02eb05dcce186fb08d1ca592c00",
+    "demand-can-reach-anchor.sel.txt": "4e5b571f43bd2d0f1da5adad1d1553c3fd6bf7741174e293bd128935bf948821"
+  },
+  "trip_file": {
+    "path": "demo.trips.xml",
+    "sha256": "ab9e263024e051cf797c3be6f69c09896d82f8f080c01bc84b9795dbde75baa2"
+  },
+  "limitations": [
+    "This topology-check demand is not calibrated against observed Mumbai traffic.",
+    "Hash-ranked edges are reproducible but are not a geographic or population sample.",
+    "Successful simulated routes do not establish real dispatch, travel-time, or safety performance."
+  ],
+  "validation": {
+    "status": "PASS",
+    "routed_vehicle_count": 24,
+    "routes_with_nonempty_explicit_paths": 24,
+    "route_edge_count_min": 50,
+    "route_edge_count_median": 149.5,
+    "route_edge_count_max": 322,
+    "route_file": {
+      "path": "demo.rou.xml",
+      "sha256": "6a82af75234426cc1d301e7fc8fba45e0bfa27f94a9782acd6faa1edef7d965a"
+    }
+  }
+}

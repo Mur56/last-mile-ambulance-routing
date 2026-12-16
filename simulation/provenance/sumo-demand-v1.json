@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "scenario_id": "mumbai-topology-demand-v1",
+  "network_dataset_id": "bbbike-bombay-2026-07-24",
+  "participant_free": true,
+  "traffic_demand_claim": false,
+  "purpose": "Deterministic directed-routing and SUMO runtime verification",
+  "anchor": {
+    "edge_id": "1296291180#5",
+    "approximate_midpoint_lon_lat": [72.845396, 19.170924],
+    "selection_phase": "Exploratory topology pilot, frozen before hash-ranked OD selection",
+    "selection_rationale": "Passenger-permitted edge with large forward and reverse reachability in the pinned network",
+    "selection_limitation": "Pilot selection favors a well-connected component and is not an unbiased Mumbai edge sample"
+  },
+  "sampling": {
+    "seed": 20260801,
+    "trip_count": 24,
+    "begin_seconds": 0,
+    "end_seconds": 600,
+    "period_seconds": 25,
+    "algorithm": "Intersect passenger edges reachable from and able to reach the anchor; exclude the anchor; rank by SHA256(seed + ':' + edge_id); use the first 24 origins and next 24 destinations"
+  },
+  "routing": {
+    "router": "SUMO duarouter from the digest-pinned SUMO image in mumbai-source-lock.json",
+    "routing_threads": 1,
+    "remove_loops": false,
+    "required_validation": "All trip IDs route with explicit paths of at least two edges and preserve exact endpoints"
+  },
+  "claim_limits": [
+    "The generated trips are topology-test demand, not observed or calibrated traffic.",
+    "The scenario cannot establish real travel time, dispatch performance, safety, or clinical benefit.",
+    "The frozen anchor and network require a documented new version if either changes."
+  ]
+}

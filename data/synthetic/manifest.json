@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "dataset_id": "frozen-synthetic-intake-v1",
+  "created_on": "2026-08-01",
+  "purpose": "Participant-free deterministic baseline conformance benchmark",
+  "record_count": 10,
+  "group_count": 10,
+  "participant_free": true,
+  "contains_personal_data": false,
+  "contains_real_emergency_data": false,
+  "licence": "Apache-2.0",
+  "files": [
+    {
+      "path": "intake_benchmark_v1.jsonl",
+      "sha256": "da947853fe744cb6eeb968c94e7afaa2ac6c575833f0d938cacfbf0487d4fbc6",
+      "bytes": 1971
+    }
+  ],
+  "limitations": [
+    "Small authored English conformance set",
+    "Not representative of Mumbai callers or clinical prevalence",
+    "Not valid evidence of real-world safety or effectiveness"
+  ]
+}

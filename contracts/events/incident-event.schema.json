@@ -1,0 +1,76 @@
+{
+  "$id": "https://last-mile.local/schemas/incident-event.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actor": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "aggregate_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "aggregate_sequence": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "aggregate_type": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "causation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "correlation_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "event_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "event_type": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "incident_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "incident_sequence": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "schema_version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "event_id",
+    "incident_id",
+    "incident_sequence",
+    "aggregate_type",
+    "aggregate_id",
+    "aggregate_sequence",
+    "event_type",
+    "schema_version",
+    "payload",
+    "correlation_id",
+    "causation_id",
+    "actor",
+    "occurred_at"
+  ],
+  "title": "Incident event envelope",
+  "type": "object"
+}

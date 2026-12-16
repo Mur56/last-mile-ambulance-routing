@@ -1,0 +1,121 @@
+{
+  "asyncapi": "3.0.0",
+  "channels": {
+    "incidentEvents": {
+      "address": "/ws/v1/events",
+      "messages": {
+        "incidentEvent": {
+          "$ref": "#/components/messages/incidentEvent"
+        }
+      }
+    }
+  },
+  "components": {
+    "messages": {
+      "incidentEvent": {
+        "name": "incidentEvent",
+        "payload": {
+          "$id": "https://last-mile.local/schemas/incident-event.schema.json",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "properties": {
+            "actor": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "aggregate_id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "aggregate_sequence": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "aggregate_type": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "causation_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "correlation_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "event_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "event_type": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "incident_id": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "incident_sequence": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "occurred_at": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "payload": {
+              "type": "object"
+            },
+            "schema_version": {
+              "const": 1
+            }
+          },
+          "required": [
+            "event_id",
+            "incident_id",
+            "incident_sequence",
+            "aggregate_type",
+            "aggregate_id",
+            "aggregate_sequence",
+            "event_type",
+            "schema_version",
+            "payload",
+            "correlation_id",
+            "causation_id",
+            "actor",
+            "occurred_at"
+          ],
+          "title": "Incident event envelope",
+          "type": "object"
+        }
+      }
+    }
+  },
+  "info": {
+    "description": "Authenticated WebSocket replay for fictional academic-simulation events only.",
+    "title": "Last Mile Mumbai event replay",
+    "version": "0.1.0"
+  },
+  "operations": {
+    "receiveIncidentEvents": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/incidentEvents"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/incidentEvents/messages/incidentEvent"
+        }
+      ]
+    }
+  },
+  "servers": {
+    "local": {
+      "host": "localhost:8000",
+      "pathname": "/ws/v1/events",
+      "protocol": "ws"
+    }
+  }
+}

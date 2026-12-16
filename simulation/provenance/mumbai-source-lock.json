@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "dataset_id": "bbbike-bombay-2026-07-24",
+  "acquired_on": "2026-08-01",
+  "osm_replication_timestamp": "2026-07-24T23:00:00Z",
+  "study_area_label": "BBBike Bombay extract used for the Last Mile Mumbai academic simulation",
+  "participant_free": true,
+  "osm_data_licence": "ODbL-1.0",
+  "attribution": "OpenStreetMap contributors; extract created by BBBike.org",
+  "sources": [
+    {
+      "purpose": "OSRM and common source graph",
+      "url": "https://download.bbbike.org/osm/bbbike/Bombay/Bombay.osm.pbf",
+      "filename": "Bombay.osm.pbf",
+      "bytes": 25886353,
+      "publisher_md5": "e6f2d7de03729ff5bd5026e1dbcbfe60",
+      "sha256": "1e75ee1e0fdadaed8fd0423d482e1108f33d64266831edcbab5f3b9e9ff5cbdd"
+    },
+    {
+      "purpose": "SUMO import",
+      "url": "https://download.bbbike.org/osm/bbbike/Bombay/Bombay.osm.gz",
+      "filename": "Bombay.osm.gz",
+      "bytes": 54143835,
+      "publisher_md5": "90d4534ef8ab18d5b49a06b6e2b8a070",
+      "sha256": "9d2b7d421bd61ff89c8a99e0b23d26e17ddf12c4aafbb83505efafcadf247c3d"
+    },
+    {
+      "purpose": "Offline Shortbread vector basemap",
+      "url": "https://download.bbbike.org/osm/bbbike/Bombay/Bombay.osm.pmtiles-shortbread.zip",
+      "filename": "Bombay.osm.pmtiles-shortbread.zip",
+      "bytes": 11023604,
+      "publisher_md5": "3e25b952852e903e194e2a01644ba224",
+      "sha256": "b24052196aa808e1a574ebafd92a2dd5698cccb87c562d9fd62a4dc10a71ada7",
+      "inner_pmtiles_sha256": "46eab4571e19d3bc34c763c1d05f3335751f26a6e44a313330cd1f6f8e509da7"
+    }
+  ],
+  "tools": {
+    "osrm": "ghcr.io/project-osrm/osrm-backend:v5.27.1@sha256:855614a38f464b0558a2ad6eaa7cb8c139f39887da9b38b485ce453c6e6e6124",
+    "sumo": "ghcr.io/eclipse-sumo/sumo:v1_27_1@sha256:87623396d3501ca8d0ac25154e202bc38baa55a31c724e4dfd6ae60f297c6bf2"
+  },
+  "claim_limits": [
+    "The extract and generated demand are not live traffic.",
+    "OSM and automated imports contain omissions and conversion warnings that require corridor-level audit before confirmatory experiments.",
+    "The network is for a participant-free simulation and never authorizes real dispatch, navigation, or traffic control."
+  ]
+}

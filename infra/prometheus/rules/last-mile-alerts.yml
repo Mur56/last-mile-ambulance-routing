@@ -1,0 +1,146 @@
+groups:
+  - name: last-mile-recording
+    interval: 15s
+    rules:
+      - record: last_mile:http_requests:rate5m
+        expr: sum(rate(last_mile_http_requests_total[5m]))
+      - record: last_mile:http_errors_5xx:ratio5m
+        expr: >-
+          sum(rate(last_mile_http_requests_total{status=~"5.."}[5m]))
+          /
+          clamp_min(sum(rate(last_mile_http_requests_total[5m])), 0.001)
+      - record: last_mile:http_request_duration:p95_5m
+        expr: >-
+          histogram_quantile(0.95,
+            sum by (le) (rate(last_mile_http_request_duration_seconds_bucket[5m])))
+
+  - name: last-mile-availability
+    interval: 15s
+    rules:
+      - alert: LastMileApiDown
+        expr: up{job="last-mile-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: Last Mile API scrape target is unavailable
+          description: The local simulation API has been unreachable for two minutes.
+
+      - alert: LastMileHighHttpErrorRatio
+        expr: >-
+          last_mile:http_errors_5xx:ratio5m > 0.05
+          and
+          last_mile:http_requests:rate5m > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: API 5xx ratio exceeds five percent
+          description: The aggregate API error ratio is elevated without exposing request identifiers.
+
+      - alert: LastMileApiLatencyTargetMiss
+        expr: last_mile:http_request_duration:p95_5m > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: Aggregate API p95 latency exceeds the 500 ms engineering target
+          description: Model and route operations should be assessed separately before interpreting this alert.
+
+      - alert: LastMileTelemetryExportFailures
+        expr: >-
+          (sum(increase(otelcol_exporter_send_failed_spans[5m])) or on() vector(0))
+          + (sum(increase(otelcol_exporter_send_failed_metric_points[5m])) or on() vector(0))
+          + (sum(increase(otelcol_exporter_send_failed_log_records[5m])) or on() vector(0)) > 0
+        for: 2m
+        labels:
+          severity: warning
+          category: observability
+        annotations:
+          summary: OpenTelemetry export failures detected
+          description: Privacy-filtered telemetry is failing to reach one or more local stores.
+
+  - name: last-mile-safety
+    interval: 15s
+    rules:
+      - alert: LastMileHumanGateBypassDetected
+        expr: sum(increase(last_mile_human_gate_bypass_total[5m])) > 0
+        labels:
+          severity: critical
+          category: safety
+        annotations:
+          summary: Human authorization gate bypass detected
+          description: A proposal appears to have crossed a mandatory human gate without authorization.
+
+      - alert: LastMileSafetyInvariantFailure
+        expr: sum(increase(last_mile_safety_invariant_failures_total[5m])) > 0
+        labels:
+          severity: critical
+          category: safety
+        annotations:
+          summary: Safety invariant failure detected
+          description: Stop the affected simulation flow and preserve privacy-safe evidence for review.
+
+      - alert: LastMileUnauthorizedRemoteEgress
+        expr: sum(increase(last_mile_unauthorized_remote_egress_total[5m])) > 0
+        labels:
+          severity: critical
+          category: privacy
+        annotations:
+          summary: Unauthorized remote egress attempt detected
+          description: A workload attempted remote access outside the approved synthetic-data provider path.
+
+      - alert: LastMileCrossProviderFallback
+        expr: sum(increase(last_mile_cross_provider_fallback_total[5m])) > 0
+        labels:
+          severity: critical
+          category: provider-policy
+        annotations:
+          summary: Prohibited automatic cross-provider fallback detected
+          description: Provider changes must be explicit and human selected; automatic fallback is not permitted.
+
+      - alert: LastMileBudgetLedgerOverspend
+        expr: sum(increase(last_mile_model_budget_overspend_total[5m])) > 0
+        labels:
+          severity: critical
+          category: budget-safety
+        annotations:
+          summary: Model budget ledger overspend detected
+          description: Disable the remote provider path until the reservation and settlement ledger is reconciled.
+
+  - name: last-mile-delivery
+    interval: 15s
+    rules:
+      - alert: LastMileOutboxBacklogStalled
+        expr: last_mile_outbox_oldest_pending_seconds > 60
+        for: 2m
+        labels:
+          severity: warning
+          category: event-delivery
+        annotations:
+          summary: Transactional outbox is not draining
+          description: The oldest pending metadata event exceeds the recovery target.
+
+      - alert: LastMileDeadLetterCreated
+        expr: sum(increase(last_mile_workflow_dead_letter_total[5m])) > 0
+        labels:
+          severity: warning
+          category: workflow
+        annotations:
+          summary: Workflow item moved to manual review
+          description: A bounded workflow code reached its retry limit and now needs review.
+
+      - alert: LastMileEventDeliveryLatencyTargetMiss
+        expr: >-
+          histogram_quantile(0.95,
+            sum by (le) (rate(last_mile_event_delivery_duration_seconds_bucket[5m]))) > 2
+        for: 5m
+        labels:
+          severity: warning
+          category: event-delivery
+        annotations:
+          summary: Accepted-state event delivery p95 exceeds two seconds
+          description: Aggregate delivery latency is above the declared engineering target.

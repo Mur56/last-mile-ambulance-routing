@@ -1,0 +1,132 @@
+# Copy per run, fill every field, serialize canonically, and record this file's SHA-256.
+# `not_applicable` needs a reason in `notes`; null is not a substitute for missing provenance.
+schema_version: "1.0"
+run_id: "REPLACE_UUID"
+protocol_version: "REPLACE"
+protocol_sha256: "REPLACE_SHA256"
+method_id: "REPLACE_METHOD_ID"
+evidence_class: "REPLACE" # conformance | synthetic_engineering | registered_exploratory | registered_confirmatory
+status: "planned" # planned | running | completed | failed | invalidated
+invalidation_reason: null
+
+source:
+  git_commit: "REPLACE_FULL_SHA"
+  dirty_worktree: false
+  python_version: "3.11.8"
+  python_lock_sha256: "REPLACE_SHA256"
+  frontend_lock_sha256: "REPLACE_SHA256"
+  analysis_code_sha256: "REPLACE_SHA256"
+  generated_contracts_sha256: "REPLACE_SHA256"
+  migration_head: "REPLACE"
+  ci_run_reference: "REPLACE_OR_NOT_APPLICABLE"
+  container_digests: {}
+
+data:
+  dataset_version: "LM-Mumbai-Sim-v1"
+  dataset_manifest_sha256: "REPLACE_SHA256"
+  dataset_split_sha256: "REPLACE_SHA256"
+  scenario_ids_sha256: "REPLACE_SHA256"
+  item_order_sha256: "REPLACE_SHA256"
+  participant_data_used: false
+  data_class: "FULLY_SYNTHETIC"
+  ethics_approval_reference: "not_applicable"
+  consent_version_sha256: "not_applicable"
+
+audio:
+  used: false
+  asset_manifest_sha256: "not_applicable"
+  asset_bytes_sha256: "not_applicable"
+  waveform_is_speech: false
+  reference_text_method: "not_applicable" # APPROVED_MANIFEST_AUTHORED_REFERENCE when applicable
+  reference_text_sha256: "not_applicable"
+  asr_adapter_version: "not_applicable"
+  asr_model_artifact_sha256: "not_applicable"
+
+random_seeds:
+  python: 42
+  numpy: 42
+  sumo: 42001
+  method_order: 42002
+
+network:
+  manifest_sha256: "not_applicable"
+  osm_source_date: "not_applicable"
+  osrm_artifact_sha256: "not_applicable"
+  sumo_artifact_sha256: "not_applicable"
+  topology_audit_sha256: "not_applicable"
+  route_provider_observed: "not_applicable" # OSRM_SELF_HOSTED | GEODESIC_DEMO_FALLBACK | not_applicable
+
+agent_runtime:
+  registry_manifest_sha256: "not_applicable"
+  proposal_only: true
+  proposal_export_sha256: "not_applicable"
+  gate_decision_export_sha256: "not_applicable"
+  operational_commit_link_export_sha256: "not_applicable"
+
+model:
+  extraction_provider: "deterministic" # deterministic | ollama | openai
+  remote_processing: false
+  provider_adapter_version: "REPLACE"
+  provider_sdk_api_version: "REPLACE"
+  requested_model_id: "not_applicable"
+  resolved_model_id_or_digest: "not_applicable"
+  model_artifacts: []
+  resolved_parameters: {}
+  prompt_sha256: "REPLACE_SHA256"
+  schema_sha256: "REPLACE_SHA256"
+  policy_sha256: "REPLACE_SHA256"
+  remote_data_policy_version: "not_applicable"
+  store_setting: "not_applicable"
+  prompt_cache_mode_and_retention: "not_applicable"
+  retry_and_repair_plan_sha256: "REPLACE_SHA256"
+
+provider_evidence:
+  protected_request_ids_sha256: "not_applicable"
+  provider_output_artifact_sha256: "not_applicable"
+  invocation_attempt_export_sha256: "REPLACE_SHA256"
+  attempt_output_artifact_index_sha256: "REPLACE_SHA256"
+  usage_by_billing_category: {}
+  rate_card_source_effective_date_currency_sha256: "not_applicable"
+  estimated_cost_micro_usd: 0
+
+provider_test:
+  enabled: false
+  paired_run_id: null
+  partition_sha256: null
+  expected_item_count_per_provider: null
+  observed_initial_invocation_count_per_provider: null
+  complete_attempt_artifact_index_sha256: null
+  budget_envelope_id: null
+  budget_date_utc: null
+  envelope_expires_at: null
+  envelope_reserved_used_released_micro_usd: null
+
+configuration:
+  config_sha256: "REPLACE_SHA256"
+  policy_versions: {}
+  objective_weights: {}
+  thresholds_and_margins_sha256: "REPLACE_SHA256"
+  failure_horizon_and_penalty_sha256: "REPLACE_SHA256"
+
+execution:
+  hardware: {}
+  operating_system: "REPLACE"
+  environment_profile: "REPLACE" # native-sqlite | compose-postgres | other-declared-profile
+  docker_runtime_verified: false
+  wsl_runtime_verified: false
+  cold_or_warm: "REPLACE"
+  started_at: "REPLACE_RFC3339"
+  finished_at: "REPLACE_RFC3339"
+  expected_items: 0
+  completed_items: 0
+  failed_items: 0
+  censored_items: 0
+
+outputs:
+  immutable_raw_export_sha256: "REPLACE_SHA256"
+  failure_export_sha256: "REPLACE_SHA256"
+  analysis_report_sha256: "REPLACE_SHA256"
+  figures_manifest_sha256: "REPLACE_SHA256"
+  reproduction_record_sha256: "REPLACE_SHA256"
+
+notes: "REPLACE; explain every not_applicable field and deviation"

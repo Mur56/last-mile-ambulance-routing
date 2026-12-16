@@ -1,0 +1,17 @@
+{
+  "name": "last-mile-realm-roles",
+  "protocol": "openid-connect",
+  "protocolMapper": "oidc-usermodel-realm-role-mapper",
+  "consentRequired": false,
+  "config": {
+    "user.attribute": "",
+    "claim.name": "realm_access.roles",
+    "jsonType.label": "String",
+    "multivalued": "true",
+    "id.token.claim": "true",
+    "access.token.claim": "true",
+    "userinfo.token.claim": "true",
+    "introspection.token.claim": "true",
+    "lightweight.claim": "false"
+  }
+}

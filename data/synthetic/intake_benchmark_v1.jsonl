@@ -1,0 +1,10 @@
+{"case_id":"INT-001","group_id":"template-cardiac-p1","text":"A 54 year old man has chest pain and collapsed near Fictional West Sports Ground.","category":"CARDIAC_LIKE_SYMPTOMS","urgency":"P1","participant_free":true}
+{"case_id":"INT-002","group_id":"template-cardiac-p2","text":"A woman reports chest pain at Fictional South Library.","category":"CARDIAC_LIKE_SYMPTOMS","urgency":"P2","participant_free":true}
+{"case_id":"INT-003","group_id":"template-stroke-p2","text":"An older man has face droop and one side weak near Fictional Central Garden.","category":"STROKE_LIKE_SYMPTOMS","urgency":"P2","participant_free":true}
+{"case_id":"INT-004","group_id":"template-trauma-p2","text":"A cyclist has an injury after an accident outside Fictional East Station.","category":"MAJOR_TRAUMA_SCENARIO","urgency":"P2","participant_free":true}
+{"case_id":"INT-005","group_id":"template-respiratory-p1","text":"A person cannot breathe near Fictional North Market.","category":"RESPIRATORY_DISTRESS_SCENARIO","urgency":"P1","participant_free":true}
+{"case_id":"INT-006","group_id":"template-obstetric-p2","text":"A pregnant woman has contractions at Fictional West Community Hall.","category":"OBSTETRIC_SCENARIO","urgency":"P2","participant_free":true}
+{"case_id":"INT-007","group_id":"template-pediatric-p2","text":"A child has pain near Fictional Harbour School.","category":"PEDIATRIC_SCENARIO","urgency":"P2","participant_free":true}
+{"case_id":"INT-008","group_id":"template-burn-p2","text":"A worker has a burn injury outside Fictional Mill Gate.","category":"BURN_SCENARIO","urgency":"P2","participant_free":true}
+{"case_id":"INT-009","group_id":"template-ambiguous","text":"Someone needs help beside Fictional Lake Entrance.","category":"UNKNOWN_OR_AMBIGUOUS","urgency":"UNKNOWN","participant_free":true}
+{"case_id":"INT-010","group_id":"template-missing-location","text":"A man has chest pain.","category":"CARDIAC_LIKE_SYMPTOMS","urgency":"P2","participant_free":true}

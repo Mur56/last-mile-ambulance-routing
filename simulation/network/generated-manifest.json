@@ -1,0 +1,223 @@
+﻿{
+    "schema_version":  2,
+    "source_lock":  "simulation/provenance/mumbai-source-lock.json",
+    "source_lock_sha256":  "487dbcf49f2ca857ef9e85387884aa3cfd8237bbe6bf141409519997f081db37",
+    "seed":  20260801,
+    "demand_anchor_edge":  "1296291180#5",
+    "routed_vehicle_count":  24,
+    "generated_at_utc":  "2026-08-01T21:28:05.0116034Z",
+    "files":  [
+                  {
+                      "path":  "compose.yaml",
+                      "bytes":  27515,
+                      "sha256":  "399525294410a6eab774daaa50d6cb8ad174ebc71857f01015a45992d858c3f8"
+                  },
+                  {
+                      "path":  "scripts/generate_sumo_demand.py",
+                      "bytes":  9301,
+                      "sha256":  "d63a564672c0ffe9fb195b721dd79eb10589f5ad9f00ed2a91cacc32bafa2148"
+                  },
+                  {
+                      "path":  "scripts/setup-simulation.ps1",
+                      "bytes":  11154,
+                      "sha256":  "6c71f3bd42ade28c665b4e3ffb5eb605d9c3570bf1db2e4a307e573a543310a7"
+                  },
+                  {
+                      "path":  "simulation/config/demo.sumocfg",
+                      "bytes":  789,
+                      "sha256":  "f6a86b5eb364cc77184ac681c9c1117da1ac79b3f7a311cabf9ba0770f8829ef"
+                  },
+                  {
+                      "path":  "simulation/map/mumbai.pmtiles",
+                      "bytes":  11032387,
+                      "sha256":  "46eab4571e19d3bc34c763c1d05f3335751f26a6e44a313330cd1f6f8e509da7"
+                  },
+                  {
+                      "path":  "simulation/network/components.txt",
+                      "bytes":  2984817,
+                      "sha256":  "31286994359baca1c03ea0b44e594ac1d57625f44808eab7b88d02edd24697e8"
+                  },
+                  {
+                      "path":  "simulation/network/components-results.txt",
+                      "bytes":  107,
+                      "sha256":  "284024d21b06e403b40568c9aeb774bba1e4942dad4651626cb1f96956eae77d"
+                  },
+                  {
+                      "path":  "simulation/network/demand-can-reach-anchor.sel.txt",
+                      "bytes":  3722294,
+                      "sha256":  "4e5b571f43bd2d0f1da5adad1d1553c3fd6bf7741174e293bd128935bf948821"
+                  },
+                  {
+                      "path":  "simulation/network/demand-manifest.json",
+                      "bytes":  1679,
+                      "sha256":  "c1e6a67bc6fd2df396529eba9207065e832b3b5a2f85bcaeb515e06fe223ab30"
+                  },
+                  {
+                      "path":  "simulation/network/demand-reachable-from-anchor.sel.txt",
+                      "bytes":  3711493,
+                      "sha256":  "923279ac7d521e76c53ae5d158a939964240a02eb05dcce186fb08d1ca592c00"
+                  },
+                  {
+                      "path":  "simulation/network/demo.rou.xml",
+                      "bytes":  55907,
+                      "sha256":  "6a82af75234426cc1d301e7fc8fba45e0bfa27f94a9782acd6faa1edef7d965a"
+                  },
+                  {
+                      "path":  "simulation/network/demo.trips.xml",
+                      "bytes":  3840,
+                      "sha256":  "ab9e263024e051cf797c3be6f69c09896d82f8f080c01bc84b9795dbde75baa2"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.net.xml",
+                      "bytes":  521689763,
+                      "sha256":  "a205a80f9475a7b5f639605e8291b680c07308d4f975ca168e295637e8054d89"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osm.gz",
+                      "bytes":  54143835,
+                      "sha256":  "9d2b7d421bd61ff89c8a99e0b23d26e17ddf12c4aafbb83505efafcadf247c3d"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osm.pbf",
+                      "bytes":  25886353,
+                      "sha256":  "1e75ee1e0fdadaed8fd0423d482e1108f33d64266831edcbab5f3b9e9ff5cbdd"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.cell_metrics",
+                      "bytes":  22219776,
+                      "sha256":  "5ea869d7fa04f88870faaaab43ad120029547278ac1748b077efde91df3c336a"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.cells",
+                      "bytes":  299520,
+                      "sha256":  "46a84ae456fddd49bb909496847cd861d6d8071b3d02647c2b5ad88680beff0e"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.cnbg",
+                      "bytes":  3360768,
+                      "sha256":  "12f5cfc2a7e2e9adf73afce97e3118fd769ec04278b9a641fd9fc6c9eb05547e"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.cnbg_to_ebg",
+                      "bytes":  3362816,
+                      "sha256":  "c3f47228511b5a618f5799fe940ff1d8d025c32880fb4d03014a375c45da1f1f"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.datasource_names",
+                      "bytes":  69632,
+                      "sha256":  "4bed18f27626608271c88589430fedff2fbd3a0b55a2ab8fc5f2881600362992"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.ebg",
+                      "bytes":  16626688,
+                      "sha256":  "2c80cfe2a67f7055b494b894971d677d3ba722420c141d1e1daa3871857175a5"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.ebg_nodes",
+                      "bytes":  4528640,
+                      "sha256":  "2802dd0fa6bcc5e13321ce53ee6cd819d311c2345260be3a1d8821ede7e5f326"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.edges",
+                      "bytes":  4859904,
+                      "sha256":  "220a1197bbdd31202e394d8360b812ec6325bc6723feef80721faf218ff8403b"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.enw",
+                      "bytes":  4491776,
+                      "sha256":  "94410ce2b81d5f45295ba8a9db015d6a3fb64318139957c50feffba560cd7c06"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.fileIndex",
+                      "bytes":  11965260,
+                      "sha256":  "81c68797cb407f11b7cc96ca164a55ac0575943aac824ef911bd187df2d6abd0"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.geometry",
+                      "bytes":  14598144,
+                      "sha256":  "952a94d070051528aa33ae1d6ca94612d208bbd7f7bc3ad862c4c71b6271da63"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.icd",
+                      "bytes":  2242048,
+                      "sha256":  "aadcfde60b6a71c7accf03f9558d61c25273d9822033f7321e3c8a74d6639bdd"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.maneuver_overrides",
+                      "bytes":  5120,
+                      "sha256":  "ce01cf98b2c75491b05b4d6a246df759375114f88d3749ee83fdce07acb7d5f4"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.mldgr",
+                      "bytes":  17575936,
+                      "sha256":  "aecc7547f6f0ba20f6650ffd176adf8763ebd8508537df01c113c9af5df0658b"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.names",
+                      "bytes":  106496,
+                      "sha256":  "e3182b762330d2390d854a16f355f9bbbaee2e0fa10f1b20f3a12dc9118bc898"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.nbg_nodes",
+                      "bytes":  6747136,
+                      "sha256":  "a4960ffa2054381b8a1ee7002a91ce07a388c86850079c37ee41fc8b2f234ec8"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.partition",
+                      "bytes":  2997760,
+                      "sha256":  "fe8fff1e2db7280af42c4e7f122333ea20112d3736ff6a82c1db3740183e4f9e"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.properties",
+                      "bytes":  6144,
+                      "sha256":  "8276e4ee9340ac3302673289809c08992831485433c77f62cbc191d5becdc46a"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.ramIndex",
+                      "bytes":  53760,
+                      "sha256":  "85222e9f23023bc05dfaf4726afa6b66d3d173325503a2f2b85d07cbfcffc24b"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.restrictions",
+                      "bytes":  4096,
+                      "sha256":  "6a4ec500bf8efe04b338a895d3f23b81998480ea972462453f494ecc36bc4ee9"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.timestamp",
+                      "bytes":  3584,
+                      "sha256":  "5ff1041daa89e98fef75bd3999c6ada0bedaa24fc2e89334f0f5a16d75d5c5e3"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.tld",
+                      "bytes":  4096,
+                      "sha256":  "1c30395a29938b0f0c660935b40d404611216b0d6cfa0547703de333dba54e9a"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.tls",
+                      "bytes":  6144,
+                      "sha256":  "1f8a34605baa77d4d906198c583b30a77781ed0303401441fce312d9e831e895"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.turn_duration_penalties",
+                      "bytes":  1388544,
+                      "sha256":  "b184cb7a3e43ecc2826ce8f6b3769f9fd3a69a4e5366a099e6a6db346abc1116"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.turn_penalties_index",
+                      "bytes":  8313344,
+                      "sha256":  "72f4be85a2c7205508d6870fefea272f4d19b5a20189ecde562cc1d2d6ae0d19"
+                  },
+                  {
+                      "path":  "simulation/network/mumbai.osrm.turn_weight_penalties",
+                      "bytes":  1388544,
+                      "sha256":  "8783ba98c63fdde6f68b6e4415dacad2340351df2fa671b3b01149a8a8af7c03"
+                  },
+                  {
+                      "path":  "simulation/provenance/sumo-demand-v1.json",
+                      "bytes":  1638,
+                      "sha256":  "84b5e3d07f26f8e316cd7dee46e3ffa707779a6eee2c280c2a7f42a29ec171f9"
+                  }
+              ],
+    "excluded":  "generated-manifest.json, logs, router alternatives, and ad-hoc diagnostics",
+    "safety_label":  "SUMO SIMULATION - NO REAL SIGNAL CONTROL"
+}

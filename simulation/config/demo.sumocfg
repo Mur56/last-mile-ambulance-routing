@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+               xsi:noNamespaceSchemaLocation="https://sumo.dlr.de/xsd/sumoConfiguration.xsd">
+    <input>
+        <net-file value="/data/mumbai.net.xml"/>
+        <route-files value="/data/demo.rou.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="600"/>
+        <step-length value="0.5"/>
+    </time>
+    <processing>
+        <time-to-teleport value="120"/>
+        <collision.action value="warn"/>
+    </processing>
+    <random_number>
+        <seed value="20260801"/>
+    </random_number>
+    <report>
+        <no-step-log value="true"/>
+        <duration-log.statistics value="true"/>
+        <verbose value="false"/>
+    </report>
+</configuration>

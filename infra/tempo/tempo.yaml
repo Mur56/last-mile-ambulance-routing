@@ -1,0 +1,48 @@
+# Single-process, local-development trace store. It is intentionally not configured
+# with the metrics generator, which materially increases memory use.
+stream_over_http_enabled: true
+
+server:
+  http_listen_port: 3200
+  grpc_listen_port: 9095
+  log_level: warn
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+ingester:
+  trace_idle_period: 10s
+  max_block_duration: 5m
+  max_block_bytes: 10485760
+
+compactor:
+  compaction:
+    block_retention: 24h
+    compacted_block_retention: 10m
+    compaction_window: 1h
+
+querier:
+  max_concurrent_queries: 2
+
+query_frontend:
+  max_retries: 1
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /var/tempo/wal
+    local:
+      path: /var/tempo/blocks
+    pool:
+      max_workers: 4
+      queue_depth: 100
+
+usage_report:
+  reporting_enabled: false

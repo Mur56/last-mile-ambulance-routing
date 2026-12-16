@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "provider": "openai",
+  "model": "gpt-5.6-luna",
+  "currency": "USD",
+  "service_tier": "standard",
+  "effective_date": "2026-08-01",
+  "retrieved_at": "2026-08-01T00:00:00Z",
+  "source_url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+  "token_quantum": 1000000,
+  "rates_micro_usd": {
+    "uncached_input": 1000000,
+    "cached_read_input": 100000,
+    "explicit_cache_write_input": 1250000,
+    "output": 6000000,
+    "reasoning_output": 6000000
+  },
+  "conditions": {
+    "explicit_caching_enabled": false,
+    "long_context_enabled": false,
+    "maximum_application_input_tokens": 2000,
+    "note": "Requests remain below the published long-context pricing threshold."
+  }
+}

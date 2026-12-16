@@ -1,0 +1,156 @@
+# Local-only OpenTelemetry gateway. The container must only join private Compose networks.
+# Privacy is fail-closed: raw log bodies are never exported, span events are discarded,
+# and only bounded operational attributes survive the transform processor.
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 2s
+    limit_mib: 192
+    spike_limit_mib: 48
+
+  # A producer must explicitly classify a log as operational metadata. Missing or
+  # unexpected classifications are dropped before any exporter sees the record.
+  filter/privacy_log_gate:
+    error_mode: silent
+    log_conditions:
+      - 'log.attributes["last_mile.telemetry.classification"] != "operational_metadata"'
+
+  # Span events are intentionally excluded: event names and attributes are a common
+  # accidental path for transcript fragments, addresses, and object identifiers.
+  filter/privacy_span_events:
+    error_mode: silent
+    trace_conditions:
+      - "spanevent.name != nil"
+
+  # `propagate` makes a transform error reject the batch instead of exporting data
+  # that may not have passed the privacy allowlist.
+  transform/privacy:
+    error_mode: propagate
+    trace_statements:
+      - 'set(span.name, span.attributes["last_mile.operation"]) where span.attributes["last_mile.operation"] != nil'
+      - 'set(span.name, "last-mile-operation") where span.attributes["last_mile.operation"] == nil'
+      - 'keep_keys(resource.attributes, ["service.name", "service.namespace", "service.version", "deployment.environment.name"])'
+      - 'keep_keys(scope.attributes, [])'
+      - 'keep_keys(span.attributes, ["last_mile.operation", "last_mile.component", "last_mile.agent", "last_mile.provider", "last_mile.model_code", "last_mile.policy_version", "last_mile.local_remote", "last_mile.outcome", "last_mile.error_code", "last_mile.gate", "http.request.method", "http.response.status_code", "rpc.system", "rpc.service", "rpc.method", "db.system", "db.operation.name", "error.type"])'
+      - "truncate_all(resource.attributes, 128)"
+      - "truncate_all(span.attributes, 128)"
+    metric_statements:
+      - 'keep_keys(resource.attributes, ["service.name", "service.namespace", "service.version", "deployment.environment.name"])'
+      - 'keep_keys(scope.attributes, [])'
+      - 'keep_keys(datapoint.attributes, ["method", "status", "status_code", "state", "outcome", "result", "decision", "operation", "component", "agent", "provider", "model_code", "policy_version", "local_remote", "error_code", "gate", "action", "category", "transport", "http.request.method", "http.response.status_code"])'
+      - "truncate_all(resource.attributes, 128)"
+      - "truncate_all(datapoint.attributes, 128)"
+    log_statements:
+      - 'set(log.body, "operational_metadata")'
+      - 'keep_keys(resource.attributes, ["service.name", "service.namespace", "service.version", "deployment.environment.name"])'
+      - 'keep_keys(scope.attributes, [])'
+      - 'keep_keys(log.attributes, ["last_mile.telemetry.classification", "last_mile.event_name", "last_mile.operation", "last_mile.component", "last_mile.agent", "last_mile.provider", "last_mile.model_code", "last_mile.outcome", "last_mile.error_code", "last_mile.gate", "last_mile.state"])'
+      - "truncate_all(resource.attributes, 128)"
+      - "truncate_all(log.attributes, 128)"
+
+  batch:
+    send_batch_size: 512
+    send_batch_max_size: 1024
+    timeout: 2s
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    enable_open_metrics: true
+    send_timestamps: false
+    resource_to_telemetry_conversion:
+      enabled: false
+
+  otlp_http/tempo:
+    endpoint: http://tempo:4318
+    timeout: 5s
+    tls:
+      insecure: true
+    sending_queue:
+      enabled: true
+      num_consumers: 2
+      queue_size: 256
+    retry_on_failure:
+      enabled: true
+      initial_interval: 1s
+      max_interval: 5s
+      max_elapsed_time: 30s
+
+  otlp_http/loki:
+    endpoint: http://loki:3100/otlp
+    timeout: 5s
+    tls:
+      insecure: true
+    sending_queue:
+      enabled: true
+      num_consumers: 2
+      queue_size: 256
+    retry_on_failure:
+      enabled: true
+      initial_interval: 1s
+      max_interval: 5s
+      max_elapsed_time: 30s
+
+service:
+  extensions:
+    - health_check
+  telemetry:
+    resource:
+      attributes:
+        - name: service.name
+          value: otel-collector
+        - name: deployment.environment.name
+          value: local-simulation
+    logs:
+      level: warn
+    metrics:
+      level: basic
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888
+                without_type_suffix: true
+                without_units: true
+  pipelines:
+    traces:
+      receivers:
+        - otlp
+      processors:
+        - memory_limiter
+        - filter/privacy_span_events
+        - transform/privacy
+        - batch
+      exporters:
+        - otlp_http/tempo
+    metrics:
+      receivers:
+        - otlp
+      processors:
+        - memory_limiter
+        - transform/privacy
+        - batch
+      exporters:
+        - prometheus
+    logs:
+      receivers:
+        - otlp
+      processors:
+        - memory_limiter
+        - filter/privacy_log_gate
+        - transform/privacy
+        - batch
+      exporters:
+        - otlp_http/loki

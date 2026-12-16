@@ -1,0 +1,2 @@
+search_id,database,search_date_utc,exact_query,filters,result_count,exported_count,deduplicated_count,reviewer,export_sha256,notes
+EXAMPLE-DELETE-BEFORE-FREEZE,IEEE Xplore,YYYY-MM-DD,"(ambulance OR emergency vehicle) AND (dispatch OR allocation) AND hospital AND routing","English; 2015-present plus justified seminal works",0,0,0,T2,not_computed,"Template row only; not evidence of a completed search"

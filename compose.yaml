@@ -1,0 +1,735 @@
+name: ${COMPOSE_PROJECT_NAME:-last-mile-mumbai}
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  init: true
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  postgres:
+    <<: *service-defaults
+    image: ${POSTGIS_IMAGE:-postgis/postgis:17-3.5}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-last_mile}
+      POSTGRES_USER: ${POSTGRES_USER:-last_mile}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init/10-create-keycloak-db.sql:/docker-entrypoint-initdb.d/10-create-keycloak-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - app-internal
+
+  valkey-events:
+    <<: *service-defaults
+    image: ${VALKEY_IMAGE:-valkey/valkey:8.1-alpine}
+    command: ["valkey-server", "/usr/local/etc/valkey/valkey.conf"]
+    volumes:
+      - ./infra/valkey/events.conf:/usr/local/etc/valkey/valkey.conf:ro
+      - valkey-events-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - app-internal
+
+  valkey-ephemeral:
+    <<: *service-defaults
+    image: ${VALKEY_IMAGE:-valkey/valkey:8.1-alpine}
+    command: ["valkey-server", "/usr/local/etc/valkey/valkey.conf"]
+    volumes:
+      - ./infra/valkey/ephemeral.conf:/usr/local/etc/valkey/valkey.conf:ro
+      - valkey-ephemeral-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - app-internal
+
+  seaweedfs-ordinary:
+    <<: *service-defaults
+    image: ${SEAWEEDFS_IMAGE:-chrislusf/seaweedfs:4.29@sha256:d47c7ee99fcb951351d7194915f4e3a5ea604a8e8871183d713907dec4fb9bf5}
+    entrypoint: ["/bin/sh", "/opt/last-mile/start-mini.sh"]
+    environment:
+      SEAWEEDFS_INSTANCE_HOST: seaweedfs-ordinary
+      SEAWEEDFS_DATA_DIR: /data
+      SEAWEEDFS_STORE_CLASS: ordinary
+      S3_ACCESS_KEY_FILE: /run/secrets/ordinary_s3_access_key
+      S3_SECRET_KEY_FILE: /run/secrets/ordinary_s3_secret_key
+      S3_ADMIN_ACCESS_KEY_FILE: /run/secrets/ordinary_s3_bootstrap_access_key
+      S3_ADMIN_SECRET_KEY_FILE: /run/secrets/ordinary_s3_bootstrap_secret_key
+    secrets:
+      - ordinary_s3_access_key
+      - ordinary_s3_secret_key
+      - ordinary_s3_bootstrap_access_key
+      - ordinary_s3_bootstrap_secret_key
+    volumes:
+      - ./infra/seaweedfs/start-mini.sh:/opt/last-mile/start-mini.sh:ro
+      - seaweedfs-ordinary-data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -S -O /dev/null http://127.0.0.1:8333/ 2>&1
+          | grep -Eq 'HTTP/[0-9.]+ 403'
+          && wget -q -O - 'http://127.0.0.1:9333/dir/status?pretty=y'
+          | grep -Eq '"Free"[[:space:]]*:[[:space:]]*[1-9][0-9]*'
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    networks:
+      - app-internal
+
+  # Advanced research store. It has no host port and no connection to the edge network.
+  seaweedfs-sensitive:
+    <<: *service-defaults
+    profiles: ["research"]
+    image: ${SEAWEEDFS_IMAGE:-chrislusf/seaweedfs:4.29@sha256:d47c7ee99fcb951351d7194915f4e3a5ea604a8e8871183d713907dec4fb9bf5}
+    entrypoint: ["/bin/sh", "/opt/last-mile/start-mini.sh"]
+    environment:
+      SEAWEEDFS_INSTANCE_HOST: seaweedfs-sensitive
+      SEAWEEDFS_DATA_DIR: /data
+      SEAWEEDFS_STORE_CLASS: sensitive
+      S3_ACCESS_KEY_FILE: /run/secrets/sensitive_s3_access_key
+      S3_SECRET_KEY_FILE: /run/secrets/sensitive_s3_secret_key
+    secrets:
+      - sensitive_s3_access_key
+      - sensitive_s3_secret_key
+    volumes:
+      - ./infra/seaweedfs/start-mini.sh:/opt/last-mile/start-mini.sh:ro
+      - seaweedfs-sensitive-data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -S -O /dev/null http://127.0.0.1:8333/ 2>&1
+          | grep -Eq 'HTTP/[0-9.]+ 403'
+          && wget -q -O - 'http://127.0.0.1:9333/dir/status?pretty=y'
+          | grep -Eq '"Free"[[:space:]]*:[[:space:]]*[1-9][0-9]*'
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    networks:
+      - sensitive-internal
+
+  keycloak:
+    <<: *service-defaults
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.3.2}
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        export KC_DB_PASSWORD="$$(cat /run/secrets/postgres_password)"
+        export KC_BOOTSTRAP_ADMIN_PASSWORD="$$(cat /run/secrets/keycloak_admin_password)"
+        exec /opt/keycloak/bin/kc.sh start-dev --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-last_mile}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-local-admin}
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+    secrets:
+      - postgres_password
+      - keycloak_admin_password
+    volumes:
+      - ./infra/keycloak/realm-last-mile.json:/opt/keycloak/data/import/realm-last-mile.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks:
+      - app-internal
+
+  keycloak-users-init:
+    <<: *service-defaults
+    profiles: ["app"]
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.3.2}
+    restart: "no"
+    entrypoint: ["/bin/bash", "/opt/last-mile/init-users.sh"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DEV_IDENTITY_BOOTSTRAP_ENABLED: ${DEV_IDENTITY_BOOTSTRAP_ENABLED:-true}
+      KEYCLOAK_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-local-admin}
+    secrets:
+      - keycloak_admin_password
+      - keycloak_dispatcher_password
+      - keycloak_hospital_password
+      - keycloak_crew_password
+      - keycloak_researcher_password
+      - keycloak_auditor_password
+    volumes:
+      - ./infra/keycloak/init-users.sh:/opt/last-mile/init-users.sh:ro
+      - ./infra/keycloak/user-profile.json:/opt/last-mile/user-profile.json:ro
+      - ./infra/keycloak/api-realm-role-mapper.json:/opt/last-mile/api-realm-role-mapper.json:ro
+      - ./infra/keycloak/api-subject-mapper.json:/opt/last-mile/api-subject-mapper.json:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks:
+      - app-internal
+
+  # The API network is internal; this fixed-destination CONNECT proxy is its only cloud path.
+  openai-egress:
+    <<: *service-defaults
+    image: ${ENVOY_IMAGE:-envoyproxy/envoy:v1.35.0}
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warning"]
+    volumes:
+      - ./infra/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+    healthcheck:
+      test: ["CMD", "envoy", "--mode", "validate", "-c", "/etc/envoy/envoy.yaml"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app-internal
+      - controlled-egress
+
+  # Docker internal networks intentionally have no host gateway. This fixed-destination
+  # proxy publishes loopback-only development ports without giving the API direct egress.
+  host-ingress:
+    <<: *service-defaults
+    image: ${ENVOY_IMAGE:-envoyproxy/envoy:v1.35.0}
+    entrypoint: ["envoy"]
+    command: ["-c", "/etc/envoy/host-ingress.yaml", "--log-level", "warning"]
+    cap_drop:
+      - ALL
+    volumes:
+      - ./infra/envoy/host-ingress.yaml:/etc/envoy/host-ingress.yaml:ro
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${VALKEY_EVENTS_PORT:-6379}:6379"
+      - "127.0.0.1:${VALKEY_EPHEMERAL_PORT:-6380}:6380"
+      - "127.0.0.1:8333:8333"
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8081"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+      - "127.0.0.1:11434:11434"
+      - "127.0.0.1:${OSRM_PORT:-5000}:5000"
+      - "127.0.0.1:${SUMO_TRACI_PORT:-8813}:8813"
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "envoy", "--mode", "validate", "-c", "/etc/envoy/host-ingress.yaml"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      app-internal: {}
+      host-ingress:
+        gw_priority: 1
+
+  migrate:
+    <<: *service-defaults
+    profiles: ["app"]
+    restart: "no"
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      DEMO_AUTH_ENABLED: ${DEMO_AUTH_ENABLED:-true}
+      ENFORCE_IDEMPOTENCY: ${ENFORCE_IDEMPOTENCY:-true}
+      OIDC_ISSUER: ${OIDC_PUBLIC_ISSUER:-http://localhost:8081/realms/last-mile}
+      DATABASE_URL_FILE: /run/secrets/database_url
+      AUTO_CREATE_SCHEMA: "false"
+      INTAKE_LLM_PROVIDER: ${INTAKE_LLM_PROVIDER:-openai}
+      INTAKE_LLM_ALLOWED_PROVIDERS: ${INTAKE_LLM_ALLOWED_PROVIDERS:-openai}
+      REMOTE_LLM_ALLOWED: ${REMOTE_LLM_ALLOWED:-true}
+    secrets:
+      - database_url
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app-internal
+
+  outbox-relay:
+    <<: *service-defaults
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    # One-shot operator command:
+    # docker compose --profile app run --rm outbox-relay python -m backend.app.events.relay --once
+    command: ["python", "-m", "backend.app.events.relay"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      DEMO_AUTH_ENABLED: ${DEMO_AUTH_ENABLED:-true}
+      ENFORCE_IDEMPOTENCY: ${ENFORCE_IDEMPOTENCY:-true}
+      OIDC_ISSUER: ${OIDC_PUBLIC_ISSUER:-http://localhost:8081/realms/last-mile}
+      OIDC_INTERNAL_JWKS_URL: ${OIDC_INTERNAL_JWKS_URL:-http://keycloak:8080/realms/last-mile/protocol/openid-connect/certs}
+      OIDC_ALLOWED_JWKS_HOSTS: ${OIDC_ALLOWED_JWKS_HOSTS:-keycloak}
+      DATABASE_URL_FILE: /run/secrets/database_url
+      AUTO_CREATE_SCHEMA: "false"
+      VALKEY_EVENTS_URL: valkey://valkey-events:6379/0
+      VALKEY_CONNECT_TIMEOUT_S: ${VALKEY_CONNECT_TIMEOUT_S:-2}
+      VALKEY_SOCKET_TIMEOUT_S: ${VALKEY_SOCKET_TIMEOUT_S:-2}
+      VALKEY_RELAY_POLL_INTERVAL_S: ${VALKEY_RELAY_POLL_INTERVAL_S:-0.5}
+      VALKEY_RETRY_BASE_S: ${VALKEY_RETRY_BASE_S:-0.25}
+      VALKEY_RETRY_MAX_S: ${VALKEY_RETRY_MAX_S:-30}
+      VALKEY_OUTBOX_BATCH_SIZE: ${VALKEY_OUTBOX_BATCH_SIZE:-100}
+      VALKEY_STREAM_MAXLEN: ${VALKEY_STREAM_MAXLEN:-10000}
+      VALKEY_STREAM_KEY: ${VALKEY_STREAM_KEY:-domain-events:v1}
+      OUTBOX_METRICS_PORT: "9101"
+    secrets:
+      - database_url
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "9101"
+    networks:
+      - app-internal
+
+  object-store-init:
+    <<: *service-defaults
+    profiles: ["app"]
+    restart: "no"
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    command: ["python", "-m", "backend.app.storage.bootstrap"]
+    environment:
+      OBJECT_STORE_ORDINARY_INTERNAL_ENDPOINT: http://seaweedfs-ordinary:8333
+      OBJECT_STORE_REGION: ${OBJECT_STORE_REGION:-local}
+      OBJECT_STORE_BOOTSTRAP_ACCESS_KEY_FILE: /run/secrets/ordinary_s3_bootstrap_access_key
+      OBJECT_STORE_BOOTSTRAP_SECRET_KEY_FILE: /run/secrets/ordinary_s3_bootstrap_secret_key
+      NO_PROXY: seaweedfs-ordinary,127.0.0.1,localhost
+    secrets:
+      - ordinary_s3_bootstrap_access_key
+      - ordinary_s3_bootstrap_secret_key
+    depends_on:
+      seaweedfs-ordinary:
+        condition: service_healthy
+    networks:
+      - app-internal
+
+  api:
+    <<: *service-defaults
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_VERSION: ${APP_VERSION:-0.1.0-dev}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      OBSERVABILITY_ENABLED: ${OBSERVABILITY_ENABLED:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_ALLOWED_HOSTS: otel-collector
+      OTEL_EXPORT_TIMEOUT_S: ${OTEL_EXPORT_TIMEOUT_S:-5}
+      OTEL_TRACE_SAMPLE_RATIO: ${OTEL_TRACE_SAMPLE_RATIO:-1.0}
+      OTEL_LOG_EXPORT_ENABLED: ${OTEL_LOG_EXPORT_ENABLED:-true}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      DEMO_AUTH_ENABLED: ${DEMO_AUTH_ENABLED:-true}
+      ENFORCE_IDEMPOTENCY: ${ENFORCE_IDEMPOTENCY:-true}
+      IDEMPOTENCY_MAX_BODY_BYTES: ${IDEMPOTENCY_MAX_BODY_BYTES:-1000000}
+      IDEMPOTENCY_PENDING_TTL_S: ${IDEMPOTENCY_PENDING_TTL_S:-120}
+      WEBSOCKET_MAX_MESSAGE_BYTES: ${WEBSOCKET_MAX_MESSAGE_BYTES:-8192}
+      WEBSOCKET_MAX_CONNECTIONS: ${WEBSOCKET_MAX_CONNECTIONS:-100}
+      AGENT_GATE_TIMEOUT_S: ${AGENT_GATE_TIMEOUT_S:-900}
+      AGENT_COMMAND_WATCHDOG_S: ${AGENT_COMMAND_WATCHDOG_S:-120}
+      AGENT_RECOVERY_BATCH_SIZE: ${AGENT_RECOVERY_BATCH_SIZE:-100}
+      WEBSOCKET_TICKET_TTL_S: ${WEBSOCKET_TICKET_TTL_S:-30}
+      WEBSOCKET_TICKET_RATE_LIMIT: ${WEBSOCKET_TICKET_RATE_LIMIT:-10}
+      WEBSOCKET_TICKET_RATE_WINDOW_S: ${WEBSOCKET_TICKET_RATE_WINDOW_S:-60}
+      OIDC_ISSUER: ${OIDC_PUBLIC_ISSUER:-http://localhost:8081/realms/last-mile}
+      OIDC_INTERNAL_JWKS_URL: ${OIDC_INTERNAL_JWKS_URL:-http://keycloak:8080/realms/last-mile/protocol/openid-connect/certs}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-last-mile-api}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-last-mile-web}
+      OIDC_ALLOWED_JWKS_HOSTS: ${OIDC_ALLOWED_JWKS_HOSTS:-keycloak}
+      DATABASE_URL_FILE: /run/secrets/database_url
+      AUTO_CREATE_SCHEMA: "false"
+      CHECKPOINT_DATABASE_URL_FILE: /run/secrets/checkpoint_database_url
+      VALKEY_EVENTS_URL: valkey://valkey-events:6379/0
+      VALKEY_EPHEMERAL_URL: valkey://valkey-ephemeral:6379/0
+      VALKEY_CONNECT_TIMEOUT_S: ${VALKEY_CONNECT_TIMEOUT_S:-2}
+      VALKEY_SOCKET_TIMEOUT_S: ${VALKEY_SOCKET_TIMEOUT_S:-2}
+      VALKEY_STREAM_MAXLEN: ${VALKEY_STREAM_MAXLEN:-10000}
+      VALKEY_STREAM_KEY: ${VALKEY_STREAM_KEY:-domain-events:v1}
+      OBJECT_STORE_BACKEND: s3
+      OBJECT_STORE_ORDINARY_INTERNAL_ENDPOINT: http://seaweedfs-ordinary:8333
+      OBJECT_STORE_ORDINARY_PUBLIC_ENDPOINT: ${OBJECT_STORE_ORDINARY_PUBLIC_ENDPOINT:-http://localhost:8333}
+      OBJECT_STORE_REGION: ${OBJECT_STORE_REGION:-local}
+      OBJECT_STORE_PATH_STYLE: "true"
+      OBJECT_STORE_OPERATIONAL_AUDIO_BUCKET: ${OBJECT_STORE_OPERATIONAL_AUDIO_BUCKET:-operational-audio}
+      OBJECT_STORE_ARTIFACT_BUCKET: ${OBJECT_STORE_ARTIFACT_BUCKET:-experiment-artifacts}
+      OBJECT_STORE_ORDINARY_ACCESS_KEY_FILE: /run/secrets/ordinary_s3_access_key
+      OBJECT_STORE_ORDINARY_SECRET_KEY_FILE: /run/secrets/ordinary_s3_secret_key
+      OBJECT_STORE_MAX_CONCURRENCY: ${OBJECT_STORE_MAX_CONCURRENCY:-4}
+      OBJECT_STORE_CONNECT_TIMEOUT_S: ${OBJECT_STORE_CONNECT_TIMEOUT_S:-2}
+      OBJECT_STORE_READ_TIMEOUT_S: ${OBJECT_STORE_READ_TIMEOUT_S:-15}
+      OBJECT_STORE_PRESIGN_MAX_TTL_S: ${OBJECT_STORE_PRESIGN_MAX_TTL_S:-300}
+      SESSION_SECRET_FILE: /run/secrets/session_secret
+      CSRF_SECRET_FILE: /run/secrets/csrf_secret
+      INTAKE_LLM_PROVIDER: ${INTAKE_LLM_PROVIDER:-openai}
+      INTAKE_LLM_ALLOWED_PROVIDERS: ${INTAKE_LLM_ALLOWED_PROVIDERS:-openai}
+      REMOTE_LLM_ALLOWED: ${REMOTE_LLM_ALLOWED:-true}
+      REMOTE_DATA_POLICY_VERSION: ${REMOTE_DATA_POLICY_VERSION:-fully-synthetic-only-v1}
+      OPENAI_API_KEY_FILE: /run/secrets/openai_api_key
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.6-luna}
+      OPENAI_TIMEOUT_S: ${OPENAI_TIMEOUT_S:-30}
+      OPENAI_APP_MAX_RETRIES: ${OPENAI_APP_MAX_RETRIES:-1}
+      OPENAI_MAX_INPUT_CHARS: ${OPENAI_MAX_INPUT_CHARS:-12000}
+      OPENAI_MAX_ESTIMATED_INPUT_TOKENS: ${OPENAI_MAX_ESTIMATED_INPUT_TOKENS:-6000}
+      OPENAI_MAX_OUTPUT_TOKENS: ${OPENAI_MAX_OUTPUT_TOKENS:-1200}
+      OPENAI_MAX_CONCURRENCY: ${OPENAI_MAX_CONCURRENCY:-2}
+      OPENAI_DAILY_BUDGET_MICROUSD: ${OPENAI_DAILY_BUDGET_MICROUSD:-500000}
+      OPENAI_PROJECT_BUDGET_MICROUSD: ${OPENAI_PROJECT_BUDGET_MICROUSD:-5000000}
+      HTTPS_PROXY: http://openai-egress:10000
+      NO_PROXY: postgres,valkey-events,valkey-ephemeral,seaweedfs-ordinary,keycloak,otel-collector,ollama,127.0.0.1,localhost
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+      OLLAMA_MODEL_DIGEST: ${OLLAMA_MODEL_DIGEST:-unverified-local-development}
+      OLLAMA_MODEL_LICENSE_SHA256: ${OLLAMA_MODEL_LICENSE_SHA256:-unverified-local-development}
+      OLLAMA_ALLOWED_HOSTS: ollama
+      OSRM_URL: ${OSRM_URL:-}
+      OSRM_TIMEOUT_S: ${OSRM_TIMEOUT_S:-3}
+      OSRM_ALLOWED_HOSTS: osrm
+      OSRM_NETWORK_HASH: ${OSRM_NETWORK_HASH:-synthetic-mumbai-network-v1}
+      SUMO_CONTROL_URL: ${SUMO_CONTROL_URL:-}
+      AUDIO_QUARANTINE_DIR: /workspace/.runtime/audio-quarantine
+      AUDIO_PROMOTED_DIR: /workspace/.runtime/operational-audio
+      FASTER_WHISPER_MODEL_PATH: /models/faster-whisper
+      FASTER_WHISPER_DEVICE: ${FASTER_WHISPER_DEVICE:-cpu}
+      FASTER_WHISPER_COMPUTE_TYPE: ${FASTER_WHISPER_COMPUTE_TYPE:-int8}
+    volumes:
+      - operational-audio-runtime:/workspace/.runtime
+      - ${FASTER_WHISPER_MODEL_DIR:-./.runtime/models/faster-whisper}:/models/faster-whisper:ro
+    secrets:
+      - database_url
+      - checkpoint_database_url
+      - ordinary_s3_access_key
+      - ordinary_s3_secret_key
+      - session_secret
+      - csrf_secret
+      - openai_api_key
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey-ephemeral:
+        condition: service_healthy
+      seaweedfs-ordinary:
+        condition: service_healthy
+      object-store-init:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+      keycloak-users-init:
+        condition: service_completed_successfully
+      openai-egress:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    networks:
+      - app-internal
+
+  frontend:
+    <<: *service-defaults
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: infra/docker/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:${API_PORT:-8000}/api/v1
+        VITE_WS_URL: ws://localhost:${API_PORT:-8000}/ws/v1/events
+        VITE_AUTH_MODE: ${VITE_AUTH_MODE:-demo}
+        VITE_OIDC_ISSUER: ${OIDC_PUBLIC_ISSUER:-http://localhost:8081/realms/last-mile}
+        VITE_OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-last-mile-web}
+        VITE_OIDC_API_AUDIENCE: ${OIDC_AUDIENCE:-last-mile-api}
+        VITE_OIDC_API_CLIENT_ID: ${OIDC_API_CLIENT_ID:-last-mile-api}
+    environment:
+      VITE_API_BASE_URL: http://localhost:${API_PORT:-8000}/api/v1
+      VITE_WS_URL: ws://localhost:${API_PORT:-8000}/ws/v1/events
+      VITE_AUTH_MODE: ${VITE_AUTH_MODE:-demo}
+      VITE_OIDC_ISSUER: ${OIDC_PUBLIC_ISSUER:-http://localhost:8081/realms/last-mile}
+      VITE_OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-last-mile-web}
+      VITE_OIDC_API_AUDIENCE: ${OIDC_AUDIENCE:-last-mile-api}
+      VITE_OIDC_API_CLIENT_ID: ${OIDC_API_CLIENT_ID:-last-mile-api}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    networks:
+      - app-internal
+
+  ollama:
+    <<: *service-defaults
+    profiles: ["ollama"]
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.32.3}
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    networks:
+      - app-internal
+
+  # Opt-in, local-only observability stack. Nothing is published directly;
+  # Grafana is reachable only through the loopback-bound fixed host ingress.
+  otel-collector:
+    <<: *service-defaults
+    profiles: ["observability"]
+    image: ${OTEL_COLLECTOR_IMAGE:-otel/opentelemetry-collector-contrib:0.157.0@sha256:f2f01157055a9b2aab9df7118e1f1c9abf345e99b23bc7a2bc791db374a7d0f6}
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    mem_limit: 384m
+    volumes:
+      - ./infra/otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    depends_on:
+      loki:
+        condition: service_started
+      tempo:
+        condition: service_started
+    networks:
+      - app-internal
+
+  prometheus:
+    <<: *service-defaults
+    profiles: ["observability"]
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v3.13.0@sha256:c6b27ea434f8389bfe233fbc7be381cf50587c286e871bc842008f5a1b1908a7}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=24h
+      - --storage.tsdb.retention.size=1GB
+    cap_drop:
+      - ALL
+    mem_limit: 384m
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - app-internal
+
+  loki:
+    <<: *service-defaults
+    profiles: ["observability"]
+    image: ${LOKI_IMAGE:-grafana/loki:3.7.2@sha256:191d4fdfb7264f16989f0a57f320872620a5a7c2ceeec6229212c4190ec49b86}
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    cap_drop:
+      - ALL
+    mem_limit: 384m
+    volumes:
+      - ./infra/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    networks:
+      - app-internal
+
+  tempo:
+    <<: *service-defaults
+    profiles: ["observability"]
+    image: ${TEMPO_IMAGE:-grafana/tempo:2.10.5@sha256:ee21727732c7a7199cb71c3eee9153bbf23f9b0b87619f0555a0cf21a67f1a33}
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    cap_drop:
+      - ALL
+    mem_limit: 384m
+    volumes:
+      - ./infra/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    networks:
+      - app-internal
+
+  grafana:
+    <<: *service-defaults
+    profiles: ["observability"]
+    image: ${GRAFANA_IMAGE:-grafana/grafana:13.1.1@sha256:7cb8c64c4d57a57e734073f3cc94620adb24a0acb929bd80ba9f14017e3a975b}
+    environment:
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_LOG_LEVEL: warn
+      GF_METRICS_ENABLED: "true"
+      GF_PLUGINS_PLUGIN_ADMIN_ENABLED: "false"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_SERVER_DOMAIN: localhost
+      GF_SERVER_ROOT_URL: http://localhost:${GRAFANA_PORT:-3000}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    cap_drop:
+      - ALL
+    mem_limit: 384m
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      loki:
+        condition: service_started
+      tempo:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    networks:
+      - app-internal
+
+  # Local-only simulation services require artifacts produced by scripts/setup-simulation.ps1.
+  osrm:
+    <<: *service-defaults
+    profiles: ["simulation"]
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v5.27.1@sha256:855614a38f464b0558a2ad6eaa7cb8c139f39887da9b38b485ce453c6e6e6124}
+    command: ["osrm-routed", "--algorithm", "mld", "/data/mumbai.osrm"]
+    volumes:
+      - ./simulation/network:/data:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test -f /data/mumbai.osrm.partition
+          && test -f /data/mumbai.osrm.cells
+          && test -f /data/mumbai.osrm.mldgr
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app-internal
+
+  sumo:
+    <<: *service-defaults
+    profiles: ["simulation"]
+    image: ${SUMO_IMAGE:-ghcr.io/eclipse-sumo/sumo:v1_27_1@sha256:87623396d3501ca8d0ac25154e202bc38baa55a31c724e4dfd6ae60f297c6bf2}
+    command:
+      - sumo
+      - --configuration-file
+      - /config/demo.sumocfg
+      - --remote-port
+      - "8813"
+    volumes:
+      - ./simulation/network:/data:ro
+      - ./simulation/config:/config:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test -r /data/mumbai.net.xml
+          && test -r /config/demo.sumocfg
+          && test "$$(grep -c '<vehicle ' /data/demo.rou.xml)" -eq 24
+          && grep -q '"status": "PASS"' /data/demand-manifest.json
+          && sumo --version >/dev/null
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - app-internal
+
+networks:
+  app-internal:
+    internal: true
+  sensitive-internal:
+    internal: true
+  controlled-egress: {}
+  host-ingress: {}
+
+volumes:
+  postgres-data:
+  valkey-events-data:
+  valkey-ephemeral-data:
+  seaweedfs-ordinary-data:
+  seaweedfs-sensitive-data:
+  ollama-data:
+  operational-audio-runtime:
+  prometheus-data:
+  loki-data:
+  tempo-data:
+  grafana-data:
+
+secrets:
+  postgres_password:
+    file: ${SECRETS_DIR:-./.secrets}/postgres_password
+  database_url:
+    file: ${SECRETS_DIR:-./.secrets}/database_url
+  checkpoint_database_url:
+    file: ${SECRETS_DIR:-./.secrets}/checkpoint_database_url
+  keycloak_admin_password:
+    file: ${SECRETS_DIR:-./.secrets}/keycloak_admin_password
+  keycloak_dispatcher_password:
+    file: ${SECRETS_DIR:-./.secrets}/keycloak_dispatcher_password
+  keycloak_hospital_password:
+    file: ${SECRETS_DIR:-./.secrets}/keycloak_hospital_password
+  keycloak_crew_password:
+    file: ${SECRETS_DIR:-./.secrets}/keycloak_crew_password
+  keycloak_researcher_password:
+    file: ${SECRETS_DIR:-./.secrets}/keycloak_researcher_password
+  keycloak_auditor_password:
+    file: ${SECRETS_DIR:-./.secrets}/keycloak_auditor_password
+  session_secret:
+    file: ${SECRETS_DIR:-./.secrets}/session_secret
+  csrf_secret:
+    file: ${SECRETS_DIR:-./.secrets}/csrf_secret
+  openai_api_key:
+    file: ${SECRETS_DIR:-./.secrets}/openai_api_key
+  ordinary_s3_access_key:
+    file: ${SECRETS_DIR:-./.secrets}/ordinary_s3_access_key
+  ordinary_s3_secret_key:
+    file: ${SECRETS_DIR:-./.secrets}/ordinary_s3_secret_key
+  ordinary_s3_bootstrap_access_key:
+    file: ${SECRETS_DIR:-./.secrets}/ordinary_s3_bootstrap_access_key
+  ordinary_s3_bootstrap_secret_key:
+    file: ${SECRETS_DIR:-./.secrets}/ordinary_s3_bootstrap_secret_key
+  sensitive_s3_access_key:
+    file: ${SECRETS_DIR:-./.secrets}/sensitive_s3_access_key
+  sensitive_s3_secret_key:
+    file: ${SECRETS_DIR:-./.secrets}/sensitive_s3_secret_key

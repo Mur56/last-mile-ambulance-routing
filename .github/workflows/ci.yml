@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: 3.11.8
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install locked core and development dependencies
+        run: uv sync --frozen --extra dev
+      - name: Lint
+        run: uv run ruff check backend scripts
+      - name: Type check
+        run: uv run mypy backend/app
+      - name: Test with coverage
+        run: uv run pytest --cov=backend.app --cov-report=term-missing --cov-fail-under=75
+      - name: Verify generated contracts
+        run: |
+          uv run python scripts/generate_contracts.py --check
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Activate pinned pnpm
+        run: corepack enable
+      - name: Install locked frontend dependencies
+        run: corepack pnpm install --frozen-lockfile
+      - name: Type check
+        run: corepack pnpm typecheck
+      - name: Unit tests
+        run: corepack pnpm test
+      - name: Production build
+        run: corepack pnpm build
+
+  compose-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate resolved Compose model
+        run: docker compose --env-file .env.example config --quiet

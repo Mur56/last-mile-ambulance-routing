@@ -1,0 +1,101 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "last-mile-mumbai"
+version = "0.1.0"
+description = "Safety-governed five-agent emergency-response simulation and research platform"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Last Mile Mumbai FYP Team" }]
+dependencies = [
+  "aiosqlite>=0.20,<1",
+  "alembic>=1.14,<2",
+  "asyncpg>=0.30,<1",
+  "boto3>=1.40,<2",
+  "fastapi>=0.115,<1",
+  "httpx>=0.28,<1",
+  "jsonschema>=4.23,<5",
+  "langgraph>=1.0,<2",
+  "networkx>=3.4,<4",
+  "openai>=2.0,<3",
+  "opentelemetry-api>=1.38,<2",
+  "opentelemetry-exporter-otlp-proto-http>=1.38,<2",
+  "opentelemetry-sdk>=1.38,<2",
+  "orjson>=3.10,<4",
+  "ortools>=9.11,<10",
+  "prometheus-client>=0.21,<1",
+  "pydantic>=2.10,<3",
+  "pydantic-settings>=2.7,<3",
+  "pyjwt[crypto]>=2.10,<3",
+  "python-multipart>=0.0.20,<1",
+  "shapely>=2.0,<3",
+  "sqlalchemy[asyncio]>=2.0,<3",
+  "structlog>=24.4,<26",
+  "uvicorn[standard]>=0.34,<1",
+  "valkey>=6.1,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+  "hypothesis>=6.120,<7",
+  "mypy>=1.14,<2",
+  "pytest>=8.3,<9",
+  "pytest-asyncio>=0.25,<2",
+  "pytest-cov>=6,<8",
+  "respx>=0.22,<1",
+  "ruff>=0.9,<1",
+]
+speech = [
+  "faster-whisper>=1.2,<2",
+  "jiwer>=3.1,<5",
+  "soundfile>=0.13,<1",
+]
+research = [
+  "matplotlib>=3.10,<4",
+  "pandas>=2.2,<4",
+  "peft>=0.14,<1",
+  "polars>=1.20,<3",
+  "scikit-learn>=1.6,<2",
+  "scipy>=1.15,<2",
+  "statsmodels>=0.14,<1",
+  "torch>=2.6,<3",
+  "transformers>=4.48,<5",
+]
+
+[project.scripts]
+last-mile-api = "backend.app.main:run"
+last-mile-experiment = "backend.app.research.cli:main"
+last-mile-outbox-relay = "backend.app.events.relay:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["backend*"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+asyncio_mode = "auto"
+testpaths = ["backend/tests"]
+pythonpath = ["."]
+markers = [
+  "integration: tests that exercise persistence or HTTP boundaries",
+  "external: tests requiring an explicitly configured external service",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = [".venv", "frontend/node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.11"
+plugins = ["pydantic.mypy"]
+strict = true
+warn_unused_ignores = true
+exclude = ["backend/tests"]
