@@ -119,7 +119,7 @@ class FasterWhisperAdapter:
             return self._model
         factory = self._model_factory
         if factory is None:
-            from faster_whisper import WhisperModel  # type: ignore[import-untyped]
+            from faster_whisper import WhisperModel  # type: ignore
 
             factory = WhisperModel
         self._model = factory(
